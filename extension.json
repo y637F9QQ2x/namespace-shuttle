@@ -1,0 +1,46 @@
+{
+  "name": "namespace-shuttle",
+  "version": "1.0.0",
+  "command_name": "namespace-shuttle",
+  "extension_author": "Kazuma Matsumoto",
+  "original_author": "Kazuma Matsumoto",
+  "repo_url": "https://github.com/y637F9QQ2x/namespace-shuttle",
+  "help": "Object Manager namespace bridging for cross-session data transfer",
+  "long_help": "Cross-session data transfer via Object Manager namespace bridging.\n\nSend mode (mode 0):\n  namespace-shuttle 0 <target_session_id> <shared_key> <payload_file>\n  Writes payload to a named section in Global BNO, bridges the namespace to the target session.\n\nReceive mode (mode 1):\n  namespace-shuttle 1 <shared_key>\n  Opens the named section by key, waits for the sender, reads and outputs the data.\n\nArguments:\n  mode             - 0 for send, 1 for receive (short)\n  target_session_id - target session ID, send mode only (int)\n  shared_key       - 32-bit integer key shared between sender and receiver (int)\n  payload_file     - data to transfer, max 4 MB, send mode only (file)\n\nTimeout: 30 seconds if the counterpart does not respond.",
+  "entrypoint": "go",
+  "depends_on": "coff-loader",
+  "init": "",
+  "files": [
+    {
+      "os": "windows",
+      "arch": "amd64",
+      "path": "namespace_shuttle.x64.o"
+    }
+  ],
+  "arguments": [
+    {
+      "name": "mode",
+      "desc": "0 for send, 1 for receive",
+      "type": "short",
+      "optional": false
+    },
+    {
+      "name": "target_session_id",
+      "desc": "Target session ID (send mode only)",
+      "type": "int",
+      "optional": true
+    },
+    {
+      "name": "shared_key",
+      "desc": "Shared 32-bit integer key",
+      "type": "int",
+      "optional": false
+    },
+    {
+      "name": "payload",
+      "desc": "Payload data to transfer, max 4 MB (send mode only)",
+      "type": "file",
+      "optional": true
+    }
+  ]
+}
