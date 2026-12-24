@@ -13,25 +13,25 @@ channel is a pagefile-backed named section in the Global BaseNamedObjects
 The transfer relies on chaining four under-documented Object Manager
 behaviors:
 
-1. **Shadow directory creation** -- `NtCreateDirectoryObjectEx` with
+1. **Shadow directory creation** - `NtCreateDirectoryObjectEx` with
    `ShadowDirectoryHandle` creates a private directory object whose
    lookups fall through to the shadow target when a name is not found
    locally. By shadowing `\BaseNamedObjects\Global\`, the BOF creates
    an overlay namespace that appears as a subdirectory of a session's
    BNO but whose objects resolve to Global BNO entries.
 
-2. **Symbolic link planting** -- `NtCreateSymbolicLinkObject` inside the
+2. **Symbolic link planting** - `NtCreateSymbolicLinkObject` inside the
    shadow directory creates name aliases that the Object Manager resolves
    transparently. The resolver path (`ObpLookupDirectoryEntry` ->
    `ObpProcessShadow` -> `ObpLookupSymbolicLink`) is walked internally
    by the kernel's name resolution logic.
 
-3. **Pagefile-backed named sections** -- Named sections in
+3. **Pagefile-backed named sections** - Named sections in
    `\BaseNamedObjects\Global\` created with `SEC_COMMIT` carry data
    across session boundaries without producing any file I/O callbacks.
    No file mapping is involved; the section is backed by the pagefile.
 
-4. **Transient event synchronization** -- Named events in Global BNO
+4. **Transient event synchronization** - Named events in Global BNO
    provide a rendezvous handshake (ready / done). Both events and all
    other kernel objects are closed and destroyed immediately after the
    transfer completes, leaving no persistent objects.
@@ -99,8 +99,8 @@ The build strips all local symbols with `objcopy --strip-unneeded`.
 
 ## Supported Windows versions
 
-- Windows 10 (all builds), x64
-- Windows 11 (all builds), x64
+- Windows 10, x64
+- Windows 11, x64 (tested on build 26100)
 - Windows Server 2016 and later, x64
 
 `NtCreateDirectoryObjectEx` with shadow directory support is present
@@ -134,9 +134,9 @@ specific EDR product's kernel provider configuration.
 
 ### Minifilter IRPs generated
 
-None. The BOF performs zero file I/O. Data is carried entirely through
-pagefile-backed section objects. No `IRP_MJ_CREATE`, `IRP_MJ_READ`, or
-`IRP_MJ_WRITE` callbacks fire.
+Data is carried through pagefile-backed section objects. The file system
+receives no IRP callbacks (`IRP_MJ_CREATE`, `IRP_MJ_READ`,
+`IRP_MJ_WRITE`).
 
 ### Kernel callbacks triggered
 
@@ -178,7 +178,9 @@ zeroed after use to reduce memory forensic artifacts.
 
 ### Known detection surface
 
-**Object enumeration.** During the transfer window (up to 30 seconds),
+#### Object enumeration
+
+During the transfer window (up to 30 seconds),
 the named section, events, shadow directory, and symbolic links are
 visible in `\BaseNamedObjects\Global\` to any tool that enumerates
 the Object Manager namespace (WinObj, System Informer, kernel drivers
@@ -186,7 +188,9 @@ using `ObOpenObjectByName`). Object names follow the pattern
 `ns_<8hex>_s`, `ns_<8hex>_r`, `ns_<8hex>_d`, `ns_<8hex>_dir`. All
 objects are destroyed when handles are closed after transfer.
 
-**Sigma rules.** No existing public Sigma rules target Object Manager
+#### Sigma rules
+
+No existing public Sigma rules target Object Manager
 namespace bridging via shadow directories or the specific syscall
 combination used here. Potential custom detection approaches:
 
@@ -199,7 +203,9 @@ combination used here. Potential custom detection approaches:
 - Kernel ETW tracing of `ObCreateObject` for `Type == Directory` with
   a non-null `ShadowDirectory` parameter
 
-**Memory provenance.** The BOF code itself runs in MEM_PRIVATE
+#### Memory provenance
+
+The BOF code itself runs in MEM_PRIVATE
 (heap-allocated by the COFF loader). This is visible to memory
 provenance scanners (Moneta, vmemscan) as unbacked executable memory.
 This is a structural property of all BOFs and is not specific to this
